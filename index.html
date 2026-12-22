@@ -222,6 +222,17 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px
 .late{animation:late .5s 2.35s both ease-out}.l2{animation-delay:2.6s}@keyframes late{from{opacity:0;transform:translateY(14px)}}
 @media (max-width:719px){#splash{padding:24px 22px 22px}}
 
+/* turntable medals */
+.medal{perspective:620px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.medal:active{cursor:grabbing}.medal.big{perspective:900px;transform:none;transition:none;touch-action:pan-y}
+.turn,.slice,.mface,.rim{position:absolute;display:block}.turn,.slice,.mface{inset:0}.turn{transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(calc(var(--a,0deg) + var(--hv,0deg)));will-change:transform}
+.medal .turn svg{position:absolute;inset:0;width:100%;height:100%;filter:none;pointer-events:none}.mface{-webkit-backface-visibility:hidden;backface-visibility:hidden}.mface.fr{transform:translateZ(calc(var(--tk)/2 + .4px))}.mface.bk{transform:rotateY(180deg) translateZ(calc(var(--tk)/2 + .4px))}
+.rim{left:calc(50% - var(--tk)/2);width:var(--tk);transform:rotateY(90deg)}.glint{transform:translateX(var(--gl,-90px))}
+.msh{position:absolute;left:50%;bottom:-7%;width:62%;height:7%;border-radius:50%;background:light-dark(#00000026,#ffffff1f);transform:translateX(-50%) scaleX(var(--sw,1))}.medal.big .msh{bottom:-9%}
+[data-tilt]{border-radius:32px;display:inline-block;margin:0 auto 14px}.spin{animation:mspin .7s both var(--spring)}@keyframes mspin{from{transform:scale(.2);opacity:0}}
+.flip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;font-weight:600;font-size:calc(15px*var(--ts));color:inherit}.flip .ic{width:18px;height:18px}
+.medal .turn,.medal .turn *{pointer-events:none}
+.bg3 .medal{margin-bottom:12px}
+
 </style>
 </head>
 <body>
@@ -316,10 +327,23 @@ const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hid
 
 /* Badge medal: a struck coin with an outer rim, in one of three metals. */
 const METAL = { copper: ['#FFC9AE', '#ED6E33', '#C14F1A'], jade: ['#66D19E', '#05944F', '#03703C'], sky: ['#A0BFF8', '#276EF1', '#174291'], sun: ['#FFE3AC', '#FFC043', '#E09F1F'], rose: ['#F7A8B8', '#E0527A', '#B23A63'], off: ['#EEEEEE', '#CBCBCB', '#AFAFAF'] };
+/* A medal is a real two-sided disc: front, engraved back, and an edge between them, so it can turn all the way round.
+   app.js supplies the engraving through medalBack(). */
+let medalBack = () => ['', '', ''];
 const medal = (b, earned, big = '') => {
-  const m = METAL[earned ? b.metal : 'off'], id = 'g' + b.id + (big ? 'b' : 's') + (earned ? 1 : 0);
-  const pts = Array.from({ length: 48 }, (_, i) => { const a = i * Math.PI / 24, n = b.sides, r = n ? 54 * Math.cos(Math.PI / n) / Math.cos(((a + Math.PI / n) % (2 * Math.PI / n)) - Math.PI / n) : (i % 2 ? 50 : 54); return `${(60 + Math.min(r, 55) * Math.sin(a)).toFixed(1)},${(60 - Math.min(r, 55) * Math.cos(a)).toFixed(1)}` }).join(' ');
-  return `<span class="medal ${big} ${earned ? '' : 'locked'}"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset=".5" stop-color="${m[1]}"/><stop offset=".5" stop-color="${m[2]}"/></linearGradient></defs><polygon points="${pts}" fill="url(#${id})" stroke-linejoin="round"/><circle cx="60" cy="60" r="38" fill="${m[0]}"/></svg><span class="em" aria-hidden="true">${b.e}</span></span>`;
+  const m = METAL[earned ? b.metal : 'off'], id = 'g' + b.id + (big ? 'b' : 's') + (earned ? 1 : 0), T_ = big ? 14 : 6, n = big ? 7 : 3;
+  const pts = Array.from({ length: 48 }, (_, i) => { const a = i * Math.PI / 24, k = b.sides, r = k ? 54 * Math.cos(Math.PI / k) / Math.cos(((a + Math.PI / k) % (2 * Math.PI / k)) - Math.PI / k) : (i % 2 ? 50 : 54); return `${(60 + Math.min(r, 55) * Math.sin(a)).toFixed(1)},${(60 - Math.min(r, 55) * Math.cos(a)).toFixed(1)}` }).join(' ');
+  const half = pts.split(' ').map(p => +p.split(',')[1]), top = half[0], tall = half[24] - top;
+  const glint = `<g clip-path="url(#${id}c)"><g class="glint"><path d="M-46 130L4-10h24L-22 130zM-12 130L38-10h8L-4 130z" fill="#fff" opacity=".38"/></g></g>`;
+  const [l1, l2, l3] = medalBack(b, earned), fit = (t, w, mx) => Math.min(mx, w / Math.max(1, [...t].length * .58)).toFixed(1);
+  const shelf = `<path d="M44 ${big ? 41 : 49}h32v3H44zM48 ${big ? 33 : 38}h5v${big ? 8 : 11}h-5zM54 ${big ? 30 : 34}h6v${big ? 11 : 15}h-6zM64 ${big ? 34 : 40}h8v${big ? 7 : 9}h-8z"/>`;
+  const back = big ? `${shelf}<g text-anchor="middle"><text x="60" y="58" font-weight="750" font-size="${fit(l1, 66, 11)}">${l1}</text><text x="60" y="70" font-weight="550" font-size="${fit(l2, 66, 8)}">${l2}</text><text x="60" y="81" font-weight="550" font-size="${fit(l3, 54, 8)}">${l3}</text></g>` : `${shelf}<text x="60" y="76" text-anchor="middle" font-weight="750" font-size="19">${earned ? '✓' : b.p[0] + '/' + b.p[1]}</text>`;
+  const svg = x => `<svg viewBox="0 0 120 120" aria-hidden="true">${x}</svg>`;
+  return `<span class="medal ${big} ${earned ? '' : 'locked'}" style="--tk:${T_}px"><i class="msh"></i><span class="turn">
+    ${Array.from({ length: n }, (_, k) => `<span class="slice" style="transform:translateZ(${((k + .5) / n * T_ - T_ / 2).toFixed(1)}px)">${svg(`<polygon points="${pts}" fill="${k % 2 ? m[2] : m[1]}"/>`)}</span>`).join('')}
+    <span class="rim" style="top:${(top / 1.2).toFixed(2)}%;height:${(tall / 1.2).toFixed(2)}%;background:${m[2]}"></span>
+    <span class="mface fr">${svg(`<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset=".5" stop-color="${m[1]}"/><stop offset=".5" stop-color="${m[2]}"/></linearGradient><clipPath id="${id}c"><polygon points="${pts}"/></clipPath></defs><polygon points="${pts}" fill="url(#${id})"/><circle cx="60" cy="60" r="38" fill="${m[0]}"/>`)}<span class="em" aria-hidden="true">${b.e}</span>${svg(glint).replace('<svg', '<svg class="gl"')}</span>
+    <span class="mface bk">${svg(`<defs><linearGradient id="${id}k" x1="0" y1="0" x2="1" y2="1"><stop offset=".5" stop-color="${m[2]}"/><stop offset=".5" stop-color="${m[1]}"/></linearGradient></defs><polygon points="${pts}" fill="url(#${id}k)"/><circle cx="60" cy="60" r="41" fill="${m[0]}"/><g fill="${INK}">${back}</g>`)}${svg(glint).replace('<svg', '<svg class="gl"')}</span></span></span>`;
 };
 
 </script>
@@ -455,7 +479,7 @@ const STEPS = [
   { id: 'pickup', g: 'j', e: '🔑', l: 'Pick it up', v: .48, h: 'Two strangers meet with a script', a: 'Meets the lender in the lobby; photo check.', m: '“Which flat? Who is this?”', o: 'Meeting point and handover code.', n: [['Privacy by default', 'Rohan’s flat number appears only now, after he accepts.'], ['WCAG 2.2 · Dragging movements', '“Slide to confirm” always has a tap alternative beneath it.']], s: 'Slides 9, 10, 15' },
   { id: 'use', g: 'j', e: '🛠️', l: 'Use it', v: .72, h: 'Help arrives while the drill is in her hand', a: 'Drills six holes.', m: '“Hope I don’t break it.”', o: 'Quick-tips card per item.', n: [['Help in context', 'Three short tips for this item, not a manual.'], ['Calm status', 'Time left is stated once, with a one-tap extension request.']], s: 'Slide 9' },
   { id: 'return', g: 'j', e: '📸', l: 'Return and rate', v: .84, h: 'Before and after settle the question together', a: 'Returns it; both confirm; rates.', m: '“Will I get my deposit back?”', o: 'Instant UPI refund on confirm.', n: [['Recognition rather than recall', 'Drag across the photo to compare pickup with return. Memory never has to win an argument.'], ['Peak-end rule', 'The refund lands at the last moment, so the experience ends on relief.']], s: 'Slides 9, 10' },
-  { id: 'badge', g: 'j', e: '🏅', l: 'Earn the badge', v: .96, h: 'A badge marks a real kindness, not screen time', a: 'Tilts the medal, then sees it on her shelf.', m: '“That was easy. What could I lend?”', o: 'Turn a happy borrower into a lender while the feeling is fresh.', n: [['Apple Fitness, translated', 'A medal with weight and light that you can tilt. Every badge rewards a completed handover.'], ['No streaks to lose', 'Monthly shelves start fresh without penalty. Goals can be switched off in Profile.']], s: 'Slides 6, 10, 16' },
+  { id: 'badge', g: 'j', e: '🏅', l: 'Earn the badge', v: .96, h: 'A badge marks a real kindness, not screen time', a: 'Spins the medal, reads the back, then sees it on her shelf.', m: '“That was easy. What could I lend?”', o: 'Turn a happy borrower into a lender while the feeling is fresh.', n: [['Apple Fitness, translated', 'A medal with weight, light and an engraved back. Swipe it and it spins, slows and settles. Every badge rewards a completed handover.'], ['No streaks to lose', 'Monthly shelves start fresh without penalty. Goals can be switched off in Profile.']], s: 'Slides 6, 10, 16' },
   { id: 'me', g: 'p', e: '🟡', l: 'Pick an avatar', h: 'Anyone can be themselves without a photo', a: 'Builds an avatar from a shape, a face and a colour, then picks a username.', m: '“I don’t want my photo in the society app.”', o: '700 combinations, a “Surprise me” button, and username ideas made from her name.', n: [['Error prevention', 'The username is checked as she types. Taken names come with ideas, not only an error.'], ['Privacy by default', 'Her confirmed name shows only during a handover.'], ['Endowment', 'People look after what they’ve shaped, so this comes before the first request.']], s: 'Slides 7, 15' },
   { id: 'menu', g: 'p', e: '☰', l: 'Open the menu', h: 'The bar is for places. The menu is for her', a: 'Opens the menu from any main screen.', m: '“How do I get back? Where do I change this?”', o: 'Back, appearance, profile, settings, help and advice in one list. Restart sits last, apart from the rest.', n: [['User control and freedom', 'Every flow has Back and Exit. Exiting saves the draft or step. Swiping from the left edge also goes back.'], ['Consistency and standards', 'Five places stay in the bottom bar. Requests and Inbox stay at the top right.'], ['Accelerators', 'On a keyboard: M, H, /, B, D and ?. They can be switched off, as WCAG 2.2 asks.']], s: 'Slide 5' },
   { id: 'build', g: 'p', e: '🔨', l: 'Learn to build', h: 'A borrowed drill is only half the job', a: 'Finds a guide, borrows the tools and builds it step by step.', m: '“Hope I don’t break it.”', o: 'Six short guides, linked to tools on neighbours’ shelves.', n: [['Chunking', 'One picture, one action and one tip per screen. She can leave and pick up at the same step.'], ['Self-efficacy', 'Early wins are small: a 20-minute chair comes before a planter.'], ['Safety', 'The warning comes first, and says when to call a professional.']], s: 'Slides 8, 9' },
@@ -605,7 +629,7 @@ const V = {
     ${hd('Good things this week', '', '', 'A tap says thank you')}<div class="stack">${S.feed.map((f, i) => `<div class="card row">${face(f.by)}<p class="col f15"><b>${PEOPLE[f.by].n}</b> ${f.t}</p><button class="react" aria-pressed="${f.me}" data-a="react|${i}" aria-label="Cheer for ${PEOPLE[f.by].n}">${f.e}<span class="num">${f.c}</span></button></div>`).join('')}</div><p class="f13 mut ctr" style="margin-top:16px">People appear here only if they switched on sharing.</p>`;
   },
   badges() { const e = BADGES.filter(b => S.earned.includes(b.id)), n = BADGES.filter(b => !S.earned.includes(b.id)); return `<h1 class="f34" tabindex="-1">${T('Badges')}</h1><p class="mut" style="margin-top:4px">Each one marks a finished handover. None of them expire.</p><div style="height:14px"></div>${nud('near')}${hd('Earned')}<div class="card"><div class="bg3">${e.map(bmini).join('')}</div></div>${hd('On the way')}<div class="card"><div class="bg3">${n.map(bmini).join('')}</div></div>` },
-  badge(r) { const b0 = BADGES.find(x => x.id === r.id), b = { ...b0, p: prog(b0) }, g = S.earned.includes(b.id); return `<div class="stack ctr" style="padding-top:10px"><div data-tilt>${medal(b, g, 'big')}</div><h1 class="f34" tabindex="-1">${b.n}</h1><p>${b.d}</p>${g ? `<p class="mut f15">Earned in December 2026. Drag the medal to tilt it.</p>` : `<div class="card" style="text-align:start"><div class="row btw f15"><b class="num">${b.p[0]} of ${b.p[1]}</b><span class="mut">${b.team ? 'Everyone together' : 'No time limit'}</span></div><div class="meter" style="margin-top:8px"><b style="width:${b.p[0] / b.p[1] * 100}%"></b></div></div>`}${b.id === 'sunday' && !g ? btn('Find a tool for Sunday', 'cat|Tools', 'p') : ''}</div>` },
+  badge(r) { const b0 = BADGES.find(x => x.id === r.id), b = { ...b0, p: prog(b0) }, g = S.earned.includes(b.id); return `<div class="stack ctr" style="padding-top:10px"><div><div data-tilt ${tiltA(b)}>${medal(b, g, 'big')}</div><br><button class="flip" data-a="flip">${ic('refresh')}Swipe to spin, or tap to turn it over</button></div><h1 class="f34" tabindex="-1">${b.n}</h1><p>${b.d}</p>${g ? `<p class="mut f15">Earned in December 2026</p>` : `<div class="card" style="text-align:start"><div class="row btw f15"><b class="num">${b.p[0]} of ${b.p[1]}</b><span class="mut">${b.team ? 'Everyone together' : 'No time limit'}</span></div><div class="meter" style="margin-top:8px"><b style="width:${b.p[0] / b.p[1] * 100}%"></b></div></div>`}${b.id === 'sunday' && !g ? btn('Find a tool for Sunday', 'cat|Tools', 'p') : ''}</div>` },
   shelfinfo() { return `<h1 class="f34" tabindex="-1">${T('My December shelf')}</h1><p class="mut" style="margin:6px 0 16px">Everything you share this month finds a place here. In January you start a new shelf and keep this one.</p>${livingShelf(false)}<div class="two" style="margin-top:14px"><div class="card"><b class="f28 num">${S.reused}</b><p class="f15 mut">things reused with you this year</p></div><div class="card"><b class="f28 num">₹${S.saved_.toLocaleString('en-IN')}</b><p class="f15 mut">not spent on new things so far, roughly</p></div></div>${hd('A gentle next step')}<div class="list">${li('plus', 'List one thing you rarely use', 'startadd', '', 'Fills your Lent plank when someone asks')}${li('search', 'Borrow for this Sunday', 'cat|Tools', '', '4 tools nearby')}</div>${hd('Earlier shelves')}<div class="card row btw">${['Sep', 'Oct', 'Nov'].map((m, i) => `<div class="ctr col"><div class="row" style="justify-content:center;gap:0;height:40px">${[['ladder'], ['tent', 'chairs'], ['mixer', 'suitcase', 'toolbox']][i].map(x => art(x).replace('<svg', '<svg width="32" height="32"')).join('')}</div><div class="board"></div><p class="f13 mut" style="margin-top:6px">${m}</p></div>`).join('')}</div><div class="gap"></div><div class="list">${sw('Goals and badges', 'tog|goals', S.goals, 'Turn off to use ShareShelf without them')}</div>` },
   inbox() { const un = S.alerts.filter(a => !a.r).length; return `<h1 class="f34" tabindex="-1">${T('Inbox')}</h1><div style="height:14px"></div>${segs('inSeg', [['msgs', 'Messages'], ['alerts', un ? `Alerts (${un} new)` : 'Alerts']], 'Inbox')}<div style="height:14px"></div>${S.inSeg === 'msgs' ? nud('thanks') : ''}<div class="list" style="margin-top:14px">${S.inSeg === 'msgs' ? Object.entries(S.chat).filter(([, m]) => m.length).map(([k, m]) => `<button class="li" data-a="go|chat|${k}">${face(k)}<span class="col"><b style="display:block">${PEOPLE[k].n}</b><span class="f15 mut">${esc(m[m.length - 1][1])}</span></span>${ic('next', 's')}</button>`).join('') : S.alerts.map((a, i) => `<button class="li" style="align-items:flex-start" data-a="alert|${i}"><span style="font-size:28px" aria-hidden="true">${a.e}</span><span class="col"><b style="display:block">${a.t}</b><span class="f15 mut" style="display:block">${a.d}</span>${a.trail ? `<span class="chips wrap" style="gap:6px;margin-top:8px"><span class="tag rd">WhatsApp: not delivered</span><span class="tag g">${ic('check', 's')}App alert</span><span class="tag">SMS: not needed</span></span>` : ''}</span><span class="f13 mut">${a.w}${a.r ? '' : '<b class="acc" style="display:block">New</b>'}</span></button>`).join('')}</div>` },
   chat(r) { const m = S.chat[r.id] || []; return `<div class="msgs" id="msgs" role="log"><p class="m sys">Messages stay inside Neem Court. Phone numbers aren’t shared.</p>${m.map(([w, x], i) => `<p class="m ${w} ${i === m.length - 1 ? 'new' : ''}">${esc(x)}</p>`).join('')}${S.typing ? '<p class="m typ" aria-label="Typing"><span></span><span></span><span></span></p>' : ''}</div>` },
@@ -623,6 +647,8 @@ const V = {
 };
 V.shelf = V.myshelf;
 const prog = b => b.id === 'maker' ? [S.built.length ? 1 : 0, 1] : b.id === 'time' ? [S.reqs.filter(r => r.st === 'done').length, 3] : b.id === 'lights' ? [Object.values(S.towers).reduce((a, c) => a + c), 120] : b.p;
+const tiltA = b => `tabindex="0" role="group" aria-label="${b.n} medal. Use the left and right arrow keys to turn it"`;
+medalBack = (b, e) => e ? [esc(S.me.name), b.n, 'December 2026'] : [`${prog(b)[0]} of ${prog(b)[1]}`, 'Not earned yet', 'No rush'];
 const bmini = b0 => { const b = { ...b0, p: prog(b0) }, g = S.earned.includes(b.id); return `<button data-a="go|badge|${b.id}" aria-label="${b.n}, ${g ? 'earned' : `${b.p[0]} of ${b.p[1]}`}">${medal(b, g)}<span class="f13" style="display:block;font-weight:640;margin-top:4px">${b.n}</span><span class="f13 mut">${g ? 'Earned' : `${b.p[0]} of ${b.p[1]}`}</span></button>` };
 const segs = (k, o, l) => `<div class="seg" role="tablist" aria-label="${l}">${o.map(([v, n]) => `<button role="tab" aria-selected="${S[k] === v}" data-a="seg|${k}|${v}">${T(n)}</button>`).join('')}</div>`;
 const depHint = (d, n) => d === 0 ? 'Free. Most of these are lent on trust alone.' : d <= 300 ? 'Comfortable for most neighbours.' : d <= 600 ? 'Fine for something costly to repair.' : `High for a ${n.toLowerCase()}. You may get fewer requests.`;
@@ -832,7 +858,7 @@ function render(anim, focus) {
     const n = document.createElement('div'); n.className = cls + ' ' + (anim || 'fade'); n.innerHTML = html; box.append(n);
     if (anim === 'pop' && prev.pos?.[key]) n.scrollTop = prev.pos[key];
     if (old) { old.inert = true; setTimeout(() => old.remove(), c.rm ? 0 : 430) } n.onscroll = () => scr(n, r); prev.key = key;
-    if (r.s === 'chat') n.scrollTop = 1e5;
+    if (r.s === 'chat') n.scrollTop = 1e5; if (r.s === 'badge' && anim !== 'pop') enter(n.querySelector('.medal.big'));
   } else { const st = old.scrollTop; old.className = cls; old.innerHTML = html; old.scrollTop = r.s === 'chat' ? 1e5 : st }
   chrome(); scr(box.lastElementChild, r); $('#eb').classList.toggle('lo', !$('#cta').innerHTML); island();
   const se = $('#sheet'), open = !!S.sheet; if (open) { const same = prev.sheet === S.sheet, st = se.scrollTop, hs = se.querySelector('.chips[style]')?.scrollLeft; se.innerHTML = W[S.sheet](); se.scrollTop = same ? st : 0; if (same && hs) se.querySelector('.chips[style]').scrollLeft = hs } se.classList.toggle('on', open); $('#dim').classList.toggle('on', open || S.menu); const mn = $('#menu'); if (S.menu) mn.innerHTML = menuHTML(); mn.classList.toggle('on', S.menu); mn.inert = !S.menu;
@@ -843,8 +869,8 @@ function render(anim, focus) {
 }
 function celebrate() {
   const b = BADGES.find(x => x.id === S.over), o = $('#over'); o.className = 'on';
-  o.innerHTML = `<button class="rb" style="position:absolute;top:58px;right:18px;background:var(--card)" data-a="overclose" aria-label="Close">${ic('close')}</button><div data-tilt class="spin">${medal(b, true, 'big')}</div><h1 class="f34" tabindex="-1">${b.n}</h1><p class="f22" style="font-weight:500;max-width:300px">${b.id === 'first' ? `You and ${lender(S.reqs[0].id).n} met over a ${own(S.reqs[0]).n.toLowerCase()}. That’s how it starts.` : b.d}</p><p class="f15">Drag the medal to tilt it.</p><div class="btns">${btn('See my shelf', 'overshelf', 'p')}${btn('Share with Tower C', 'overshare', 't')}</div>`;
-  o.querySelector('h1').focus({ preventScroll: true }); say('Badge earned: ' + b.n); navigator.vibrate?.([20, 40, 30]);
+  o.innerHTML = `<button class="rb" style="position:absolute;top:58px;right:18px;background:var(--card)" data-a="overclose" aria-label="Close">${ic('close')}</button><div data-tilt class="spin" ${tiltA(b)}>${medal(b, true, 'big')}</div><h1 class="f34" tabindex="-1">${b.n}</h1><p class="f22" style="font-weight:500;max-width:300px">${b.id === 'first' ? `You and ${lender(S.reqs[0].id).n} met over a ${own(S.reqs[0]).n.toLowerCase()}. That’s how it starts.` : b.d}</p><button class="flip" data-a="flip">${ic('refresh')}Swipe to spin, or tap to turn it over</button><div class="btns">${btn('See my shelf', 'overshelf', 'p')}${btn('Share with Tower C', 'overshare', 't')}</div>`;
+  o.querySelector('h1').focus({ preventScroll: true }); enter(o.querySelector('.medal.big')); say('Badge earned: ' + b.n); navigator.vibrate?.([20, 40, 30]);
   if (!S.c.rm && !matchMedia('(prefers-reduced-motion:reduce)').matches) for (let i = 0; i < 34; i++) { const s = document.createElement('i'); s.className = 'cf'; s.style.cssText = `left:${Math.random() * 100}%;background:${['#ED6E33', '#FFC043', '#276EF1', '#05944F', '#7356BF'][i % 5]};--dx:${Math.random() * 160 - 80}px;--dr:${Math.random() * 900 - 300}deg;animation-delay:${Math.random() * .8}s`; o.append(s) }
 }
 
@@ -897,6 +923,7 @@ const A = {
 };
 /* ---------- Actions added for navigation, learning, nudges and identity */
 Object.assign(A, {
+  flip() { const m = (S.over ? $('#over') : $('#screens .screen:last-child')).querySelector('.medal.big'); m && flipBy(m, 1) },
   menu() { S.menu = !S.menu; render() }, m(s) { S.menu = false; if (route().s === s) return render(); A.go(s) }, mback() { S.menu = false; A.back() }, mrestart() { S.menu = false; S.sheet = 'restart'; render() },
   restart() { try { localStorage.removeItem('shareshelf') } catch { } S = base(); play('join'); splash(true) }, unsplash() { unsplash(); $('#screens .screen:last-child h1')?.focus({ preventScroll: true }) }, splashjoin() { play('join') }, look(k) { S.c.dark = k === 'auto' ? null : k === 'dark'; render() },
   why(id) { S.whyId = id; S.sheet = 'why'; render() }, whygo() { const x = NUDGE[S.whyId || 'drill'].x; S.sheet = null; call(x) }, hide(id) { S.hid.push(id); S.sheet = null; render(); toast('Hidden. Settings can bring it back') }, tips() { S.tips = !S.tips; if (S.tips) S.hid = []; S.sheet = null; render(); toast(S.tips ? 'Suggestions are on' : 'Suggestions are off. Turn them on in Settings') },
@@ -930,19 +957,53 @@ document.addEventListener('input', e => {
   if (id === 'tsz') { S.c.ts = [.9, 1, 1.15, 1.3, 1.5][v]; e.target.style.setProperty('--v', v * 25 + '%'); $('#tszo').textContent = ['Smaller', 'Standard', 'Large', 'Larger', 'Largest'][v]; $('#app').style.setProperty('--ts', S.c.ts) }
 });
 document.addEventListener('submit', e => { e.preventDefault(); const i = $('#ci'); if (i) { const v = i.value; i.value = ''; talk(v) } });
-/* slide to confirm, and tilt */
+/* Turntable. The medal follows the finger exactly; on release it keeps its speed and settles on the nearest side.
+   A critically damped spring carries the release velocity, so there is no visible seam between swipe, spin and stop. */
+const spinS = new WeakMap(), calm = () => S.c.rm || matchMedia('(prefers-reduced-motion:reduce)').matches;
+const st8 = m => { let x = spinS.get(m); if (!x) spinS.set(m, x = { a: 0, v: 0, raf: 0, face: 0 }); return x };
+function setA(m, a) {
+  const x = st8(m), c = Math.cos(a * Math.PI / 180), f = Math.round(a / 180); x.a = a;
+  m.style.setProperty('--a', a.toFixed(2) + 'deg'); m.style.setProperty('--sw', (.16 + .84 * Math.abs(c)).toFixed(3)); m.style.setProperty('--gl', (((a % 180 + 270) % 180 - 90) * 2.6 + 60 - (Math.abs(a % 180) < .5 ? 150 : 0)).toFixed(1) + 'px');
+  if (f !== x.face) { x.face = f; if (dr?.md === m || Math.abs(x.v) > 90) navigator.vibrate?.(6) }
+}
+function settle(m, target, v = 0) {
+  const x = st8(m), w = 4.2, c1 = x.a - target, c2 = v + w * c1, t0 = performance.now(); cancelAnimationFrame(x.raf);
+  if (calm()) { x.v = 0; return setA(m, target) }
+  const step = now => { if (!m.isConnected) return; const t_ = Math.max(0, (now - t0) / 1000), e = Math.exp(-w * t_), d = (c1 + c2 * t_) * e; x.v = (c2 - w * (c1 + c2 * t_)) * e; if (Math.abs(d) < .15 && Math.abs(x.v) < 2) { x.v = 0; return setA(m, target) } setA(m, target + d); x.raf = requestAnimationFrame(step) };
+  x.raf = requestAnimationFrame(step);
+}
+function grab(m, e) { const x = st8(m); cancelAnimationFrame(x.raf); x.v = 0; dr = { md: m, x: e.clientX, y: e.clientY, a0: x.a, k: 200 / m.offsetWidth, moved: false, log: [[e.timeStamp, x.a]], id: e.pointerId }; m.style.setProperty('--hv', '0deg') }
+function turn(e) {
+  const f = scale(), dx = (e.clientX - dr.x) / f, dy = (e.clientY - dr.y) / f; if (e.pointerId !== dr.id) return;
+  if (!dr.moved) { if (Math.abs(dx) < 4) return; dr.moved = true; dr.x = e.clientX; try { dr.md.setPointerCapture(e.pointerId) } catch { } return }
+  setA(dr.md, dr.a0 + dx * dr.k); dr.md.style.setProperty('--rx', Math.max(-14, Math.min(14, -dy / 8)) + 'deg'); dr.log.push([e.timeStamp, st8(dr.md).a]); while (dr.log.length > 2 && e.timeStamp - dr.log[0][0] > 90) dr.log.shift();
+}
+function letGo() {
+  const m = dr.md, x = st8(m), [t0, a0] = dr.log[0], [t1, a1] = dr.log[dr.log.length - 1], still = performance.now() - t1 > 90; let v = still || t1 - t0 < 4 ? 0 : (a1 - a0) / (t1 - t0) * 1000; v = Math.max(-3200, Math.min(3200, v));
+  if (dr.moved) { swiping = true; setTimeout(() => swiping = false, 60) }
+  let to = Math.round((x.a + v / 4.2) / 180) * 180; if (Math.abs(v) > 260 && to === Math.round(dr.a0 / 180) * 180) to += Math.sign(v) * 180; /* a clear flick always turns it */
+  settle(m, to, v); easeX(m); if (dr.moved && m.classList.contains('big')) tellSide(m, to);
+}
+const easeX = m => { const from = parseFloat(m.style.getPropertyValue('--rx')) || 0, t0 = performance.now(); if (!from) return; const f = n => { const k = calm() ? 1 : Math.min(1, (n - t0) / 380); m.style.setProperty('--rx', from * (1 - k) ** 3 + 'deg'); if (k < 1 && m.isConnected && dr?.md !== m) requestAnimationFrame(f) }; requestAnimationFrame(f) };
+const tellSide = (m, to) => say(Math.abs(Math.round(to / 180)) % 2 ? 'Back: ' + [...m.querySelectorAll('.bk text')].map(x => x.textContent).join(', ') : 'Front of the medal');
+const flipBy = (m, dir) => { const x = st8(m), to = (Math.round(x.a / 180) + dir) * 180; settle(m, to, dir * 420); tellSide(m, to) };
+const enter = m => { if (!m || calm()) return; setA(m, -540); settle(m, 0, 1500) };
+let hov = null;
+function hover(e) { const w = e.target.closest?.('[data-tilt]'), m = w?.querySelector('.medal'); if (hov && hov !== m) { hov.style.setProperty('--hv', '0deg'); hov.style.setProperty('--rx', '0deg') } hov = m || null; if (!m || calm() || st8(m).v) return; const b = m.getBoundingClientRect(); m.style.setProperty('--hv', ((e.clientX - b.left) / b.width - .5) * 22 + 'deg'); m.style.setProperty('--rx', (.5 - (e.clientY - b.top) / b.height) * 16 + 'deg') }
+/* slide to confirm */
 let dr = null, edgeX = null;
 document.addEventListener('pointerdown', e => { const b = $('#app').getBoundingClientRect(); edgeX = e.clientX - b.left < 24 * scale() && e.clientX >= b.left && $('#app').contains(e.target) && !S.sheet && !S.menu && !S.over && (S.stack.length || S.onb > 0) ? e.clientX : null }, true);
 document.addEventListener('pointerup', e => { if (edgeX !== null && e.clientX - edgeX > 70) { swiping = true; setTimeout(() => swiping = false, 50); A.back() } edgeX = null }, true);
-document.addEventListener('pointerdown', e => { const s = e.target.closest('.slide'), k = e.target.closest('[data-tilt]'); if (s) { const f = scale(); dr = { s, x: e.clientX, w: s.offsetWidth - 64, f, v: 0 }; s.classList.add('drag') } else if (k) dr = { k, x: e.clientX, y: e.clientY }; const g = e.target.closest('.glassy'); if (g) { const b = g.getBoundingClientRect(), f = scale(); g.style.setProperty('--gx', (e.clientX - b.left) / f + 'px'); g.style.setProperty('--gy', (e.clientY - b.top) / f + 'px') } });
-document.addEventListener('pointermove', e => { const k = e.target.closest?.('[data-tilt]'); if (dr?.s) { dr.v = Math.max(0, Math.min(dr.w, (e.clientX - dr.x) / dr.f)); dr.s.style.setProperty('--sx', dr.v + 'px') } else if (dr?.k || (k && e.pointerType === 'mouse')) { const el = (dr?.k || k), b = el.getBoundingClientRect(), md = el.querySelector('.medal'); el.classList.remove('spin'); md.style.setProperty('--ry', Math.max(-45, Math.min(45, (e.clientX - b.left - b.width / 2) / 4)) + 'deg'); md.style.setProperty('--rx', Math.max(-35, Math.min(35, -(e.clientY - b.top - b.height / 2) / 4)) + 'deg') } });
-const up = () => { if (dr?.s) { const { s, v, w } = dr; s.classList.remove('drag'); if (v > w * .8) { s.style.setProperty('--sx', w + 'px'); navigator.vibrate?.(25); swiping = true; const a = s.dataset.slide; setTimeout(() => { swiping = false; call(a) }, 160) } else s.style.setProperty('--sx', '0px') } if (dr?.k) { const m = dr.k.querySelector('.medal'); m?.style.setProperty('--rx', '0deg'); m?.style.setProperty('--ry', '0deg') } dr = null };
+document.addEventListener('pointerdown', e => { const s = e.target.closest('.slide'); const md = !s && e.target.closest('.medal'); if (s) { const f = scale(); dr = { s, x: e.clientX, w: s.offsetWidth - 64, f, v: 0 }; s.classList.add('drag') } else if (md && e.isPrimary && !e.button) grab(md, e); const g = e.target.closest('.glassy'); if (g) { const b = g.getBoundingClientRect(), f = scale(); g.style.setProperty('--gx', (e.clientX - b.left) / f + 'px'); g.style.setProperty('--gy', (e.clientY - b.top) / f + 'px') } });
+document.addEventListener('pointermove', e => { if (dr?.s) { dr.v = Math.max(0, Math.min(dr.w, (e.clientX - dr.x) / dr.f)); dr.s.style.setProperty('--sx', dr.v + 'px') } else if (dr?.md) turn(e); else if (e.pointerType === 'mouse') hover(e) });
+const up = () => { if (dr?.s) { const { s, v, w } = dr; s.classList.remove('drag'); if (v > w * .8) { s.style.setProperty('--sx', w + 'px'); navigator.vibrate?.(25); swiping = true; const a = s.dataset.slide; setTimeout(() => { swiping = false; call(a) }, 160) } else s.style.setProperty('--sx', '0px') } if (dr?.md) letGo(); dr = null };
 document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 document.addEventListener('keydown', e => {
+  const tw = e.target.closest?.('[data-tilt]'); if (tw && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); return flipBy(tw.querySelector('.medal'), e.key === 'ArrowRight' ? 1 : -1) }
   if (!splashOn && S.kb && S.onb === null && S.role === 'ananya' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest('input,textarea') && !S.sheet && !S.over) { const k = { m: 'menu', h: 'tab|home', '/': 'tab|search', b: 'back', d: 'look|' + (isDark() ? 'light' : 'dark'), '?': 'go|help' }[e.key]; if (k && !(S.menu && k !== 'menu')) { e.preventDefault(); return call(k) } }
   if (splashOn && e.key === 'Escape') return A.unsplash();
   if (e.key === 'Escape') { if ($('#stage').className) return panel(''); if (S.over) return A.overclose(); if (S.sheet || S.menu) return A.close(); }
-  if (e.key === 'Tab' && (S.sheet || S.over || S.menu)) { const b = S.over ? $('#over') : S.menu ? $('#menu') : $('#sheet'), f = [...b.querySelectorAll('button:not(:disabled),input,textarea,summary')]; if (f.length && e.shiftKey && (document.activeElement === f[0] || document.activeElement.tabIndex < 0)) { e.preventDefault(); f.at(-1).focus() } else if (f.length && !e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus() } }
+  if (e.key === 'Tab' && (S.sheet || S.over || S.menu)) { const b = S.over ? $('#over') : S.menu ? $('#menu') : $('#sheet'), f = [...b.querySelectorAll('button:not(:disabled),input,textarea,summary,[tabindex="0"]')]; if (f.length && e.shiftKey && (document.activeElement === f[0] || document.activeElement.tabIndex < 0)) { e.preventDefault(); f.at(-1).focus() } else if (f.length && !e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus() } }
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('input,textarea,.hs,[role=radiogroup],[role=tablist]')) { e.preventDefault(); P[e.key === 'ArrowRight' ? 'next' : 'prev']() }
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.closest('[role=radiogroup],[role=tablist]')) { const g = [...e.target.closest('[role=radiogroup],[role=tablist]').querySelectorAll('button:not(:disabled)')], i = g.indexOf(e.target); e.preventDefault(); g[(i + (e.key === 'ArrowRight' ? 1 : g.length - 1)) % g.length].focus() }
 });
@@ -987,9 +1048,9 @@ function splash(fresh) {
     <g clip-path="url(#spc)">${pal(S.me.av, 16, 222, 0)}${pal(AV.rohan, 128, 222, 1)}${pal(AV.meera, 240, 222, 2)}</g>${board(304, 2)}</svg>
     <div class="spt2"><h1 class="wm" aria-label="ShareShelf">${[...'ShareShelf'].map((c, i) => `<span aria-hidden="true" style="--i:${i}">${c}</span>`).join('')}</h1><p class="late f17" style="font-weight:500">${back ? `Welcome back, ${esc(S.me.name)}.` : 'Borrow more. Buy less.<br>Know your neighbours.'}</p></div>
     <div class="late l2">${btn(back ? 'Open my shelf' : 'Get started', 'unsplash', 'p')}${fresh || back ? '' : btn('Join as a new neighbour', 'splashjoin', 't')}</div>`;
-  el.hidden = false; el.className = ''; $('#under').inert = true; if (fresh) el.querySelector('.btn').focus({ preventScroll: true });
+  el.hidden = false; el.className = ''; el.style.zIndex = S.over ? 95 : ''; $('#over').inert = !!S.over; $('#under').inert = true; if (fresh) el.querySelector('.btn').focus({ preventScroll: true });
 }
-function unsplash() { if (!splashOn) return; splashOn = false; const el = $('#splash'); el.className = 'bye'; $('#under').inert = !!(S.sheet || S.menu || S.over); splashT = setTimeout(() => { el.hidden = true; el.innerHTML = '' }, 650) }
+function unsplash() { if (!splashOn) return; splashOn = false; const el = $('#splash'); el.className = 'bye'; $('#over').inert = false; if (S.over) celebrate(); $('#under').inert = !!(S.sheet || S.menu || S.over); splashT = setTimeout(() => { el.hidden = true; el.innerHTML = '' }, 650) }
 
 /* ---------- Fit the phone to the window */
 let sc = 1; const scale = () => sc;
